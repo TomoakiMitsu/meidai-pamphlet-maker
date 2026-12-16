@@ -333,9 +333,9 @@
       const badgePadY = badgeFontSize * 0.34;
       const badgeH = badgeFontSize + badgePadY * 2;
 
-      const engBlockH = state.showEng ? engSize * 1.28 : 0;
-      const titleBlockH = titleSize * 1.12;
-      const badgeGap = titleSize * 0.08;
+      const engBlockH = state.showEng ? engSize * 1.32 : 0;
+      const titleBlockH = titleSize * 1.24;
+      const badgeGap = titleSize * 0.12 + scaledOutlineW * 0.5;
       const totalH = engBlockH + titleBlockH + badgeGap + badgeH;
 
       const anchorX = isRight ? W - padX : padX;
@@ -402,7 +402,7 @@
       const badgeLineH = badgeFontSize * 1.45;
       const badgeH = badgeLineH * 2 + badgeFontSize * 0.6;
       const badgeW = Math.max(titleSize * 0.96, badgeFontSize * 5.2);
-      const badgeGap = titleSize * 0.22;
+      const badgeGap = titleSize * 0.28 + scaledOutlineW * 0.5;
       const totalH = titleBlockH + badgeGap + badgeH;
 
       const colX = isRight ? W - padX - titleSize * 0.52 : padX + titleSize * 0.52;
