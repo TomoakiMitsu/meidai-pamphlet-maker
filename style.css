@@ -362,6 +362,14 @@ body {
   margin-top: 16px;
 }
 
+.shadow-inline-block {
+  padding-top: 14px;
+  border-top: 1px solid rgba(0, 0, 0, 0.05);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
 /* Spatial 2x2 Corner Pad & Segmented Controls */
 .layout-split {
   display: grid;

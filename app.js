@@ -69,8 +69,8 @@
     outlineEnabled: false,
     outlineColor: "#ffffff",
     outlineWidth: 6,
-    shadowEnabled: true,
-    shadowStrength: 45,
+    shadowEnabled: false,
+    shadowStrength: 60,
     titleColor: "#ffffff",
     badgeStyle: "outline",
     fontFamily: "Shippori Mincho",
@@ -148,7 +148,7 @@
     ctx.fillRect(W * 0.2, H * 0.72, W * 0.6, H * 0.06);
   }
 
-  function applyShadow(enabled, strength) {
+  function applyShadow(enabled, strength, scaleBase = 1200) {
     if (!enabled) {
       ctx.shadowColor = "transparent";
       ctx.shadowBlur = 0;
@@ -156,26 +156,28 @@
       ctx.shadowOffsetY = 0;
       return;
     }
-    const alpha = (strength / 100) * 0.85;
-    ctx.shadowColor = `rgba(0, 10, 5, ${alpha.toFixed(2)})`;
-    ctx.shadowBlur = Math.max(6, Math.round(strength * 0.28));
-    ctx.shadowOffsetX = 0;
-    ctx.shadowOffsetY = 2;
+    // Premiere-style telop shadow: crisp directional offset with tight blur
+    const alpha = (strength / 100) * 0.78;
+    const offset = Math.max(2, Math.round(scaleBase * 0.0024));
+    ctx.shadowColor = `rgba(0, 0, 0, ${alpha.toFixed(2)})`;
+    ctx.shadowBlur = Math.max(1, Math.round(scaleBase * 0.0022));
+    ctx.shadowOffsetX = offset;
+    ctx.shadowOffsetY = Math.round(offset * 1.15);
   }
 
-  function drawStyledText(text, x, y, { fill, outline, outlineCol, outlineW, shadow, shadowStr }) {
+  function drawStyledText(text, x, y, { fill, outline, outlineCol, outlineW, shadow, shadowStr, scaleBase }) {
     ctx.save();
     if (outline && outlineW > 0) {
-      applyShadow(shadow, shadowStr);
+      applyShadow(shadow, shadowStr, scaleBase);
       ctx.strokeStyle = outlineCol;
       ctx.lineWidth = outlineW;
       ctx.lineJoin = "round";
       ctx.miterLimit = 2;
       ctx.strokeText(text, x, y);
       // Avoid double shadow on fill
-      applyShadow(false, 0);
+      applyShadow(false, 0, scaleBase);
     } else {
-      applyShadow(shadow, shadowStr);
+      applyShadow(shadow, shadowStr, scaleBase);
     }
     ctx.fillStyle = fill;
     ctx.fillText(text, x, y);
@@ -300,6 +302,7 @@
       outlineW: scaledOutlineW,
       shadow: state.shadowEnabled,
       shadowStr: state.shadowStrength,
+      scaleBase: S,
     };
 
     const engStyle = {
@@ -309,6 +312,7 @@
       outlineW: scaledOutlineW * 0.55,
       shadow: state.shadowEnabled,
       shadowStr: state.shadowStrength,
+      scaleBase: S,
     };
 
     const isRight = state.corner.endsWith("right");
@@ -366,16 +370,16 @@
 
       ctx.save();
       if (state.badgeStyle === "filled") {
-        applyShadow(state.shadowEnabled, state.shadowStrength * 0.7);
+        applyShadow(state.shadowEnabled, state.shadowStrength * 0.7, S);
         ctx.fillStyle = state.titleColor;
         ctx.fillRect(badgeX, curY, badgeW, badgeH);
-        applyShadow(false, 0);
+        applyShadow(false, 0, S);
         ctx.fillStyle = getContrastTextColor(state.titleColor);
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
         ctx.fillText(badgeText, badgeX + badgeW / 2, curY + badgeH / 2 + 1);
       } else if (state.badgeStyle === "outline") {
-        applyShadow(state.shadowEnabled, state.shadowStrength * 0.7);
+        applyShadow(state.shadowEnabled, state.shadowStrength * 0.7, S);
         ctx.strokeStyle = state.titleColor;
         ctx.lineWidth = Math.max(1.5, S * 0.0018);
         ctx.strokeRect(badgeX, curY, badgeW, badgeH);
@@ -444,15 +448,15 @@
       ctx.textBaseline = "middle";
 
       if (state.badgeStyle === "filled") {
-        applyShadow(state.shadowEnabled, state.shadowStrength * 0.7);
+        applyShadow(state.shadowEnabled, state.shadowStrength * 0.7, S);
         ctx.fillStyle = state.titleColor;
         ctx.fillRect(badgeX, badgeY, badgeW, badgeH);
-        applyShadow(false, 0);
+        applyShadow(false, 0, S);
         ctx.fillStyle = getContrastTextColor(state.titleColor);
         ctx.fillText("大学案内", colX, badgeY + badgeH * 0.33);
         ctx.fillText(spacedYear, colX, badgeY + badgeH * 0.71);
       } else if (state.badgeStyle === "outline") {
-        applyShadow(state.shadowEnabled, state.shadowStrength * 0.7);
+        applyShadow(state.shadowEnabled, state.shadowStrength * 0.7, S);
         ctx.strokeStyle = state.titleColor;
         ctx.lineWidth = Math.max(1.5, S * 0.0018);
         ctx.strokeRect(badgeX, badgeY, badgeW, badgeH);
@@ -475,19 +479,14 @@
       const mottoCenterY = H * (state.mottoY / 100);
       const mottoStartY = mottoCenterY - mottoTotalH / 2;
 
-      const defaultMottoOutlineW = Math.max(2.2, S * 0.0032);
       const mottoStyle = {
         fill: "#ffffff",
-        outline: state.outlineEnabled || state.shadowEnabled,
-        outlineCol:
-          state.outlineEnabled && state.outlineColor !== "#ffffff"
-            ? state.outlineColor
-            : "rgba(0, 10, 6, 0.48)",
-        outlineW: state.outlineEnabled
-          ? Math.max(defaultMottoOutlineW, scaledOutlineW * 0.42)
-          : defaultMottoOutlineW,
+        outline: state.outlineEnabled,
+        outlineCol: state.outlineColor === "#ffffff" ? "rgba(0, 10, 6, 0.55)" : state.outlineColor,
+        outlineW: state.outlineEnabled ? Math.max(2, scaledOutlineW * 0.4) : 0,
         shadow: state.shadowEnabled,
-        shadowStr: Math.max(state.shadowStrength, 50),
+        shadowStr: state.shadowStrength,
+        scaleBase: Math.round(S * 0.72),
       };
 
       ctx.font = `600 ${mottoSize}px ${fontMincho}`;
@@ -643,6 +642,10 @@
     outlineColor.value = state.outlineColor;
     outlineWidth.value = String(state.outlineWidth);
     outlineWidthVal.textContent = `${state.outlineWidth}px`;
+    shadowToggle.checked = state.shadowEnabled;
+    shadowControls.classList.toggle("disabled", !state.shadowEnabled);
+    shadowStrength.value = String(state.shadowStrength);
+    shadowStrengthVal.textContent = `${state.shadowStrength}%`;
     titleColor.value = state.titleColor;
     badgeStyleSelect.value = state.badgeStyle;
   }
