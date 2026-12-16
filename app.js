@@ -778,24 +778,76 @@
     }
   });
 
-  shareXBtn.addEventListener("click", () => {
+  const SHARE_TEXT = "好きな画像で名古屋大学の大学案内風表紙を作りました！\n#名大パンフメーカー #勇気ある知識人は登録商標です";
+
+  function openTwitterIntent() {
     const pageUrl = window.location.href.startsWith("http") ? window.location.href : "";
-    const text = `好きな画像で名古屋大学の大学案内風表紙を作りました！\n#名大パンフメーカー #勇気ある知識人は登録商標です`;
-    const params = new URLSearchParams({ text });
+    const params = new URLSearchParams({ text: SHARE_TEXT });
     if (pageUrl) {
       params.set("url", pageUrl);
     }
     window.open(`https://twitter.com/intent/tweet?${params.toString()}`, "_blank", "noopener,noreferrer");
+  }
+
+  shareXBtn.addEventListener("click", async () => {
+    const isTouchMobile = window.matchMedia("(pointer: coarse)").matches;
+    if (isTouchMobile && navigator.canShare) {
+      try {
+        const blob = await getCanvasBlob();
+        if (blob) {
+          const yearSlug = (state.year.trim() || "2027").replace(/[^a-zA-Z0-9_-]/g, "");
+          const file = new File([blob], `nagoya-univ-pamphlet-${yearSlug}.png`, { type: "image/png" });
+          if (navigator.canShare({ files: [file] })) {
+            const pageUrl = window.location.href.startsWith("http") ? window.location.href : "";
+            await navigator.share({
+              title: "名大パンフメーカー",
+              text: pageUrl ? `${SHARE_TEXT}\n${pageUrl}` : SHARE_TEXT,
+              files: [file],
+            });
+            return;
+          }
+        }
+      } catch (err) {
+        if (err && err.name === "AbortError") return;
+      }
+    }
+
+    // Desktop / fallback: copy image to clipboard so user can paste directly in X composer
+    let copied = false;
+    if (navigator.clipboard && window.ClipboardItem) {
+      try {
+        await navigator.clipboard.write([
+          new ClipboardItem({
+            "image/png": getCanvasBlob().then((b) => {
+              if (!b) throw new Error("Blob error");
+              return b;
+            }),
+          }),
+        ]);
+        copied = true;
+      } catch (_) {
+        copied = false;
+      }
+    }
+
+    openTwitterIntent();
+    if (copied) {
+      showToast("画像をコピーしました！Xの投稿画面で貼り付け（Cmd+V / Ctrl+V）できます");
+    } else {
+      showToast("Xの投稿画面を開きました。保存した画像を添付して投稿してください");
+    }
   });
 
   nativeShareBtn.addEventListener("click", async () => {
     try {
       const blob = await getCanvasBlob();
       if (!blob) return;
-      const file = new File([blob], "nagoya-univ-pamphlet.png", { type: "image/png" });
+      const yearSlug = (state.year.trim() || "2027").replace(/[^a-zA-Z0-9_-]/g, "");
+      const file = new File([blob], `nagoya-univ-pamphlet-${yearSlug}.png`, { type: "image/png" });
+      const pageUrl = window.location.href.startsWith("http") ? window.location.href : "";
       await navigator.share({
         title: "名大パンフメーカー",
-        text: "好きな画像で名古屋大学の大学案内風表紙を作りました！\n#名大パンフメーカー #勇気ある知識人は登録商標です",
+        text: pageUrl ? `${SHARE_TEXT}\n${pageUrl}` : SHARE_TEXT,
         files: [file],
       });
     } catch (err) {
