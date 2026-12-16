@@ -685,7 +685,7 @@ input[type="color"] {
   #pamphletCanvas {
     width: auto;
     max-width: 100%;
-    max-height: 36dvh;
+    max-height: 31dvh;
   }
 
   .inspector-panel {

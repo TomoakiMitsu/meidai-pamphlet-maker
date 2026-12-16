@@ -49,7 +49,6 @@
   const downloadBtn = document.getElementById("downloadBtn");
   const copyBtn = document.getElementById("copyBtn");
   const shareXBtn = document.getElementById("shareXBtn");
-  const nativeShareBtn = document.getElementById("nativeShareBtn");
   const toastEl = document.getElementById("toast");
 
   // State
@@ -87,20 +86,6 @@
     toastTimer = setTimeout(() => {
       toastEl.classList.remove("show");
     }, 2800);
-  }
-
-  // Check Web Share API (file sharing) support
-  if (navigator.canShare) {
-    try {
-      const dummy = new File([new Blob(["a"], { type: "image/png" })], "test.png", {
-        type: "image/png",
-      });
-      if (navigator.canShare({ files: [dummy] })) {
-        nativeShareBtn.classList.remove("hidden");
-      }
-    } catch (_) {
-      // Ignore if unsupported
-    }
   }
 
   // Canvas dimensions based on aspect ratio
@@ -333,9 +318,17 @@
       const badgePadY = badgeFontSize * 0.34;
       const badgeH = badgeFontSize + badgePadY * 2;
 
+      ctx.font = `600 ${titleSize}px ${fontMincho}`;
+      ctx.textBaseline = "top";
+      const titleMetrics = ctx.measureText("名古屋大学");
+      const titleInkBottom =
+        typeof titleMetrics.actualBoundingBoxDescent === "number" &&
+        titleMetrics.actualBoundingBoxDescent > 0
+          ? titleMetrics.actualBoundingBoxDescent
+          : titleSize * 1.28;
       const engBlockH = state.showEng ? engSize * 1.32 : 0;
-      const titleBlockH = titleSize * 1.24;
-      const badgeGap = titleSize * 0.12 + scaledOutlineW * 0.5;
+      const titleBlockH = Math.max(titleSize * 1.24, titleInkBottom);
+      const badgeGap = titleSize * 0.16 + scaledOutlineW * 0.5;
       const totalH = engBlockH + titleBlockH + badgeGap + badgeH;
 
       const anchorX = isRight ? W - padX : padX;
@@ -396,13 +389,21 @@
       const engSize = Math.round(S * 0.027 * titleScale);
       const titleSize = Math.round(S * 0.112 * titleScale);
       const charStepRatio = 1.08;
-      const titleBlockH = 5 * titleSize * charStepRatio;
+      ctx.font = `600 ${titleSize}px ${fontMincho}`;
+      ctx.textBaseline = "middle";
+      const gakuMetrics = ctx.measureText("学");
+      const gakuBottom =
+        typeof gakuMetrics.actualBoundingBoxDescent === "number" &&
+        gakuMetrics.actualBoundingBoxDescent > 0
+          ? gakuMetrics.actualBoundingBoxDescent
+          : titleSize * 0.58;
+      const titleBlockH = 4 * titleSize * charStepRatio + titleSize * 0.5 + gakuBottom;
 
       const badgeFontSize = Math.round(S * 0.024 * titleScale);
       const badgeLineH = badgeFontSize * 1.45;
       const badgeH = badgeLineH * 2 + badgeFontSize * 0.6;
       const badgeW = Math.max(titleSize * 0.96, badgeFontSize * 5.2);
-      const badgeGap = titleSize * 0.28 + scaledOutlineW * 0.5;
+      const badgeGap = titleSize * 0.24 + scaledOutlineW * 0.5;
       const totalH = titleBlockH + badgeGap + badgeH;
 
       const colX = isRight ? W - padX - titleSize * 0.52 : padX + titleSize * 0.52;
@@ -844,31 +845,19 @@
     }
   });
 
-  nativeShareBtn.addEventListener("click", async () => {
-    try {
-      const blob = await getCanvasBlob();
-      if (!blob) return;
-      const yearSlug = (state.year.trim() || "2027").replace(/[^a-zA-Z0-9_-]/g, "");
-      const file = new File([blob], `nagoya-univ-pamphlet-${yearSlug}.png`, { type: "image/png" });
-      const pageUrl = window.location.href.startsWith("http") ? window.location.href : "";
-      await navigator.share({
-        title: "名大パンフメーカー",
-        text: pageUrl ? `${SHARE_TEXT}\n${pageUrl}` : SHARE_TEXT,
-        files: [file],
-      });
-    } catch (err) {
-      if (err && err.name !== "AbortError") {
-        showToast("シェアをキャンセルしました");
-      }
-    }
-  });
-
   // Initial state & font loading
   syncPresetUI();
   render();
-  if (document.fonts && document.fonts.ready) {
-    document.fonts.ready.then(() => {
-      render();
-    });
+  if (document.fonts) {
+    if (document.fonts.ready) {
+      document.fonts.ready.then(() => {
+        render();
+      });
+    }
+    if (typeof document.fonts.addEventListener === "function") {
+      document.fonts.addEventListener("loadingdone", () => {
+        render();
+      });
+    }
   }
 })();
