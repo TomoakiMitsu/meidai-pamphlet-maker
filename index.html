@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>名大パンフメーカー | 名古屋大学 大学案内ジェネレーター</title>
+  <meta name="description" content="好きな画像をアップロードするだけで名古屋大学の大学案内パンフレット風の表紙画像を作成できるWebツール。【勇気ある知識人】や四隅・縦横のレイアウト、縁取りなどを自由に調整してダウンロード・Xシェアできます。" />
+
+  <!-- OGP / Twitter Card -->
+  <meta property="og:title" content="名大パンフメーカー | 名古屋大学 大学案内ジェネレーター" />
+  <meta property="og:description" content="どんな写真も「名古屋大学 大学案内」のパンフレット表紙風に！四隅・縦横・縁取りも調整可能。" />
+  <meta property="og:type" content="website" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="名大パンフメーカー" />
+  <meta name="twitter:description" content="どんな写真も「名古屋大学 大学案内」のパンフレット表紙風に！" />
+
+  <!-- Google Fonts for Canvas Pamphlet Artwork -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600&family=Noto+Serif+JP:wght@400;500;600;700&family=Shippori+Mincho:wght@500;600;700&display=swap" rel="stylesheet" />
+
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header class="app-header">
+    <div class="header-inner">
+      <div class="brand">
+        <h1>名大パンフメーカー</h1>
+        <span class="brand-sep" aria-hidden="true">/</span>
+        <p class="subtitle">名古屋大学 大学案内ジェネレーター</p>
+      </div>
+      <span class="header-note">ローカル処理・画像送信なし</span>
+    </div>
+  </header>
+
+  <main class="app-main">
+    <!-- Left: Studio Canvas & Export -->
+    <section class="preview-section" aria-label="プレビューと保存">
+      <div class="canvas-stage">
+        <div class="canvas-wrapper" id="canvasWrapper">
+          <canvas id="pamphletCanvas"></canvas>
+          <div class="canvas-hint" id="canvasHint">ドラッグで画像の位置を調整</div>
+        </div>
+      </div>
+
+      <div class="action-bar">
+        <button type="button" class="btn btn-primary" id="downloadBtn">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          画像を保存
+        </button>
+
+        <button type="button" class="btn btn-secondary" id="copyBtn" title="画像をクリップボードにコピー">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+          コピー
+        </button>
+
+        <button type="button" class="btn btn-x" id="shareXBtn">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>
+          Xでシェア
+        </button>
+
+        <button type="button" class="btn btn-secondary hidden" id="nativeShareBtn">
+          画像付きで共有
+        </button>
+      </div>
+    </section>
+
+    <!-- Right: Inspector Panel -->
+    <aside class="inspector-panel" aria-label="設定インスペクタ">
+      <!-- Image Source -->
+      <section class="inspector-section">
+        <div class="section-head">
+          <h2>画像</h2>
+          <button type="button" class="btn-link" id="resetPosBtn">位置リセット</button>
+        </div>
+
+        <label class="upload-dropzone" id="dropzone" for="imageInput">
+          <input type="file" id="imageInput" accept="image/*" hidden />
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+          <div class="dropzone-text">
+            <span class="dropzone-title">画像を選択、またはドロップ</span>
+            <span class="dropzone-sub" id="fileNameLabel">サンプル背景を表示中</span>
+          </div>
+        </label>
+
+        <div class="control-pair mt-sm">
+          <div class="control-item">
+            <label for="aspectSelect">比率</label>
+            <select id="aspectSelect">
+              <option value="a4" selected>パンフ縦 (A4)</option>
+              <option value="original">元画像</option>
+              <option value="square">正方形 (1:1)</option>
+            </select>
+          </div>
+          <div class="control-item">
+            <label for="zoomRange">拡大 <span class="mono-val" id="zoomVal">100%</span></label>
+            <input type="range" id="zoomRange" min="100" max="250" value="100" />
+          </div>
+        </div>
+      </section>
+
+      <!-- Layout: 4 Corners & Orientation -->
+      <section class="inspector-section">
+        <div class="section-head">
+          <h2>「名古屋大学」大学案内の配置</h2>
+        </div>
+
+        <div class="layout-split">
+          <div>
+            <span class="field-label">四隅</span>
+            <div class="corner-pad" role="group" aria-label="四隅の位置">
+              <button type="button" class="seg-btn active" data-corner="top-left">左上</button>
+              <button type="button" class="seg-btn" data-corner="top-right">右上</button>
+              <button type="button" class="seg-btn" data-corner="bottom-left">左下</button>
+              <button type="button" class="seg-btn" data-corner="bottom-right">右下</button>
+            </div>
+          </div>
+
+          <div>
+            <span class="field-label">向き</span>
+            <div class="segmented-track" role="group" aria-label="文字の向き">
+              <button type="button" class="seg-btn active" data-orientation="horizontal">横書き</button>
+              <button type="button" class="seg-btn" data-orientation="vertical">縦書き</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="mt-md">
+          <span class="field-label">カラーテーマ</span>
+          <div class="segmented-track" role="group" aria-label="カラーテーマ">
+            <button type="button" class="seg-btn active" data-preset="classic">白文字</button>
+            <button type="button" class="seg-btn" data-preset="green">名大グリーン</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Detailed Settings -->
+      <details class="inspector-section details-section" id="detailsCard">
+        <summary class="details-summary">
+          <span>詳細設定</span>
+          <span class="summary-right">
+            <span class="summary-hint">縁取り・影・年度・位置</span>
+            <svg class="chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+          </span>
+        </summary>
+
+        <div class="details-body">
+          <!-- Outline -->
+          <div class="setting-group">
+            <div class="switch-row">
+              <label for="outlineToggle">縁取り（アウトライン）</label>
+              <input type="checkbox" id="outlineToggle" class="toggle-switch" />
+            </div>
+            <div class="sub-controls" id="outlineControls">
+              <div class="field-row">
+                <label for="outlineColor">縁取り色</label>
+                <input type="color" id="outlineColor" value="#ffffff" />
+              </div>
+              <div class="field-row">
+                <label for="outlineWidth">太さ <span class="mono-val" id="outlineWidthVal">6px</span></label>
+                <input type="range" id="outlineWidth" min="1" max="18" value="6" />
+              </div>
+            </div>
+          </div>
+
+          <!-- Shadow -->
+          <div class="setting-group">
+            <div class="switch-row">
+              <label for="shadowToggle">ドロップシャドウ</label>
+              <input type="checkbox" id="shadowToggle" class="toggle-switch" checked />
+            </div>
+            <div class="sub-controls" id="shadowControls">
+              <div class="field-row">
+                <label for="shadowStrength">影の強さ <span class="mono-val" id="shadowStrengthVal">45%</span></label>
+                <input type="range" id="shadowStrength" min="10" max="100" value="45" />
+              </div>
+            </div>
+          </div>
+
+          <!-- Typography & Badge -->
+          <div class="setting-group">
+            <div class="field-row">
+              <label for="titleColor">タイトル文字色</label>
+              <input type="color" id="titleColor" value="#ffffff" />
+            </div>
+            <div class="field-row">
+              <label for="badgeStyleSelect">「大学案内」枠</label>
+              <select id="badgeStyleSelect">
+                <option value="outline" selected>枠線のみ</option>
+                <option value="filled">塗りつぶし</option>
+                <option value="none">枠なし</option>
+              </select>
+            </div>
+            <div class="field-row">
+              <label for="fontSelect">明朝フォント</label>
+              <select id="fontSelect">
+                <option value="Shippori Mincho" selected>しっぽり明朝</option>
+                <option value="Noto Serif JP">Noto Serif JP</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Text -->
+          <div class="setting-group">
+            <div class="field-row">
+              <label for="yearInput">年度</label>
+              <input type="text" id="yearInput" value="2027" maxlength="10" />
+            </div>
+            <div class="switch-row">
+              <label for="showEngToggle">GUIDE TO NAGOYA UNIVERSITY</label>
+              <input type="checkbox" id="showEngToggle" class="toggle-switch" checked />
+            </div>
+            <div class="field-row">
+              <label for="mottoInput">中央キャッチコピー</label>
+              <input type="text" id="mottoInput" value="【勇気ある知識人】" maxlength="20" />
+            </div>
+          </div>
+
+          <!-- Fine tuning -->
+          <div class="setting-group">
+            <div class="field-row">
+              <label for="mottoYRange">中央文字の縦位置 <span class="mono-val" id="mottoYVal">38%</span></label>
+              <input type="range" id="mottoYRange" min="15" max="80" value="38" />
+            </div>
+            <div class="field-row">
+              <label for="mottoScaleRange">中央文字サイズ <span class="mono-val" id="mottoScaleVal">100%</span></label>
+              <input type="range" id="mottoScaleRange" min="60" max="150" value="100" />
+            </div>
+            <div class="field-row">
+              <label for="titleScaleRange">タイトルサイズ <span class="mono-val" id="titleScaleVal">100%</span></label>
+              <input type="range" id="titleScaleRange" min="60" max="140" value="100" />
+            </div>
+            <div class="field-row">
+              <label for="vignetteRange">背景の暗さ補正 <span class="mono-val" id="vignetteVal">15%</span></label>
+              <input type="range" id="vignetteRange" min="0" max="60" value="15" />
+            </div>
+          </div>
+        </div>
+      </details>
+    </aside>
+  </main>
+
+  <footer class="app-footer">
+    <p>※ 本サイトは名古屋大学とは一切関係のない非公式ツールです。</p>
+  </footer>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
