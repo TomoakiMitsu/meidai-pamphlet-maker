@@ -481,9 +481,9 @@
 
       const mottoStyle = {
         fill: "#ffffff",
-        outline: state.outlineEnabled,
-        outlineCol: state.outlineColor === "#ffffff" ? "rgba(0, 10, 6, 0.55)" : state.outlineColor,
-        outlineW: state.outlineEnabled ? Math.max(2, scaledOutlineW * 0.4) : 0,
+        outline: false,
+        outlineCol: "transparent",
+        outlineW: 0,
         shadow: state.shadowEnabled,
         shadowStr: state.shadowStrength,
         scaleBase: Math.round(S * 0.72),
