@@ -49,6 +49,11 @@
   const downloadBtn = document.getElementById("downloadBtn");
   const copyBtn = document.getElementById("copyBtn");
   const shareXBtn = document.getElementById("shareXBtn");
+  const saveModal = document.getElementById("saveModal");
+  const saveModalBackdrop = document.getElementById("saveModalBackdrop");
+  const saveModalClose = document.getElementById("saveModalClose");
+  const saveModalImg = document.getElementById("saveModalImg");
+  const saveModalDownload = document.getElementById("saveModalDownload");
   const toastEl = document.getElementById("toast");
 
   // State
@@ -756,32 +761,80 @@
     });
   }
 
+  function canvasToPngFile(filename) {
+    const dataUrl = canvas.toDataURL("image/png");
+    const bin = atob(dataUrl.split(",")[1]);
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) {
+      bytes[i] = bin.charCodeAt(i);
+    }
+    const blob = new Blob([bytes], { type: "image/png" });
+    return {
+      dataUrl,
+      blob,
+      file: new File([blob], filename, { type: "image/png" }),
+    };
+  }
+
+  function openSaveModal(dataUrl, filename) {
+    saveModalImg.src = dataUrl;
+    saveModalDownload.href = dataUrl;
+    saveModalDownload.download = filename;
+    saveModal.classList.remove("hidden");
+  }
+
+  function closeSaveModal() {
+    saveModal.classList.add("hidden");
+  }
+
+  saveModalClose.addEventListener("click", closeSaveModal);
+  saveModalBackdrop.addEventListener("click", closeSaveModal);
+
   downloadBtn.addEventListener("click", async () => {
+    const yearSlug = (state.year.trim() || "2027").replace(/[^a-zA-Z0-9_-]/g, "");
+    const filename = `nagoya-univ-pamphlet-${yearSlug}.png`;
+    const isTouchMobile = window.matchMedia("(pointer: coarse)").matches;
+
+    if (isTouchMobile) {
+      const { dataUrl, file } = canvasToPngFile(filename);
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        try {
+          // Pass only files so iOS/Android shows "Save Image" (Photos app) directly
+          await navigator.share({ files: [file] });
+          return;
+        } catch (err) {
+          if (err && err.name === "AbortError") return;
+        }
+      }
+      // Fallback for in-app browsers: long-press <img> to save to Photos
+      openSaveModal(dataUrl, filename);
+      return;
+    }
+
     const blob = await getCanvasBlob();
     if (!blob) return;
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
-    const yearSlug = (state.year.trim() || "2027").replace(/[^a-zA-Z0-9_-]/g, "");
     a.href = url;
-    a.download = `nagoya-univ-pamphlet-${yearSlug}.png`;
+    a.download = filename;
     document.body.appendChild(a);
     a.click();
     a.remove();
     URL.revokeObjectURL(url);
-    showToast("画像をダウンロードしました");
+    showToast("画像を保存しました");
   });
 
   copyBtn.addEventListener("click", async () => {
     try {
       const blob = await getCanvasBlob();
       if (!blob || !navigator.clipboard || !window.ClipboardItem) {
-        showToast("このブラウザでは画像コピーに対応していません。ダウンロードをご利用ください。");
+        showToast("このブラウザでは画像コピーに対応していません。画像を保存をご利用ください。");
         return;
       }
       await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]);
       showToast("画像をコピーしました！Xの投稿画面で貼り付けできます");
     } catch (_) {
-      showToast("コピーに失敗しました。ダウンロードをご利用ください。");
+      showToast("コピーに失敗しました。画像を保存をご利用ください。");
     }
   });
 
@@ -800,19 +853,16 @@
     const isTouchMobile = window.matchMedia("(pointer: coarse)").matches;
     if (isTouchMobile && navigator.canShare) {
       try {
-        const blob = await getCanvasBlob();
-        if (blob) {
-          const yearSlug = (state.year.trim() || "2027").replace(/[^a-zA-Z0-9_-]/g, "");
-          const file = new File([blob], `nagoya-univ-pamphlet-${yearSlug}.png`, { type: "image/png" });
-          if (navigator.canShare({ files: [file] })) {
-            const pageUrl = window.location.href.startsWith("http") ? window.location.href : "";
-            await navigator.share({
-              title: "名大パンフメーカー",
-              text: pageUrl ? `${SHARE_TEXT}\n${pageUrl}` : SHARE_TEXT,
-              files: [file],
-            });
-            return;
-          }
+        const yearSlug = (state.year.trim() || "2027").replace(/[^a-zA-Z0-9_-]/g, "");
+        const { file } = canvasToPngFile(`nagoya-univ-pamphlet-${yearSlug}.png`);
+        if (navigator.canShare({ files: [file] })) {
+          const pageUrl = window.location.href.startsWith("http") ? window.location.href : "";
+          await navigator.share({
+            title: "名大パンフメーカー",
+            text: pageUrl ? `${SHARE_TEXT}\n${pageUrl}` : SHARE_TEXT,
+            files: [file],
+          });
+          return;
         }
       } catch (err) {
         if (err && err.name === "AbortError") return;

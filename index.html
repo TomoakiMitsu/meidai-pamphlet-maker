@@ -245,6 +245,22 @@
     <p>※ 本サイトは名古屋大学とは一切関係のない非公式ツールです。</p>
   </footer>
 
+  <!-- Mobile Long-Press Save Fallback Modal -->
+  <div class="save-modal hidden" id="saveModal" role="dialog" aria-modal="true" aria-labelledby="saveModalTitle">
+    <div class="save-modal-backdrop" id="saveModalBackdrop"></div>
+    <div class="save-modal-sheet">
+      <div class="save-modal-head">
+        <h3 id="saveModalTitle">写真アプリに保存</h3>
+        <button type="button" class="btn-link" id="saveModalClose">閉じる</button>
+      </div>
+      <p class="save-modal-desc">下の画像を長押しして「写真に保存」（または「画像を保存」）を選択してください。</p>
+      <div class="save-modal-img-wrap">
+        <img id="saveModalImg" alt="生成されたパンフレット画像" />
+      </div>
+      <a class="btn btn-secondary save-modal-dl" id="saveModalDownload" download="nagoya-univ-pamphlet.png">ファイルとしてダウンロード</a>
+    </div>
+  </div>
+
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
   <script src="app.js"></script>
