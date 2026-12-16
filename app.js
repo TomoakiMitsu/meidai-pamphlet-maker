@@ -469,13 +469,19 @@
       const mottoCenterY = H * (state.mottoY / 100);
       const mottoStartY = mottoCenterY - mottoTotalH / 2;
 
+      const defaultMottoOutlineW = Math.max(2.2, S * 0.0032);
       const mottoStyle = {
         fill: "#ffffff",
-        outline: state.outlineEnabled,
-        outlineCol: state.outlineColor === "#ffffff" ? "rgba(0, 20, 10, 0.7)" : state.outlineColor,
-        outlineW: state.outlineEnabled ? Math.max(2, scaledOutlineW * 0.45) : 0,
+        outline: state.outlineEnabled || state.shadowEnabled,
+        outlineCol:
+          state.outlineEnabled && state.outlineColor !== "#ffffff"
+            ? state.outlineColor
+            : "rgba(0, 10, 6, 0.48)",
+        outlineW: state.outlineEnabled
+          ? Math.max(defaultMottoOutlineW, scaledOutlineW * 0.42)
+          : defaultMottoOutlineW,
         shadow: state.shadowEnabled,
-        shadowStr: Math.max(state.shadowStrength, 35),
+        shadowStr: Math.max(state.shadowStrength, 50),
       };
 
       ctx.font = `600 ${mottoSize}px ${fontMincho}`;
